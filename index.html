@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Wayground Quiz — МТЖ тарихы мен теориясы</title>
+  <style>
+    :root {
+      --bg: #1e0b2b;
+      --surface: #2d1240;
+      --surface-2: #3b1954;
+      --text: #ffffff;
+      --muted: #cbb6db;
+      --accent: #a855f7;
+      --ok: #10b981;
+      --bad: #ef4444;
+      --c0: #2563eb;
+      --c1: #0891b2;
+      --c2: #d97706;
+      --c3: #db2777;
+      --c4: #7c3aed;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top, #461a42 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1);
+      border-radius: 14px; padding: 10px 14px;
+    }
+    .brand { font-weight: 800; font-size: 16px; letter-spacing: .2px; display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(168,85,247,.25); color: #e9d5ff; }
+    .card {
+      background: var(--surface); border: 1px solid rgba(255,255,255,.12);
+      border-radius: var(--radius); padding: 18px; box-shadow: 0 14px 36px rgba(0,0,0,.35);
+    }
+    h1 { font-size: 20px; margin: 0 0 6px; }
+    h2 { font-size: 17px; margin: 0 0 10px; }
+    p.muted { color: var(--muted); margin: 0 0 14px; font-size: 14px; line-height: 1.45; }
+
+    .deck-list { display: grid; gap: 10px; margin-bottom: 16px; }
+    .deck-btn {
+      text-align: left; width: 100%; padding: 14px 16px; border-radius: 14px;
+      border: 2px solid rgba(255,255,255,.12); background: var(--surface-2); color: var(--text);
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      transition: transform .1s, border-color .15s, background .15s;
+    }
+    .deck-btn:hover { border-color: rgba(168,85,247,.7); }
+    .deck-btn.active { border-color: #c084fc; background: rgba(168,85,247,.26); }
+    .deck-title { font-weight: 700; font-size: 15px; line-height: 1.3; }
+    .deck-count { font-size: 13px; font-weight: 700; color: #e9d5ff; white-space: nowrap; background: rgba(0,0,0,.25); padding: 4px 10px; border-radius: 999px; }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .pill {
+      padding: 8px 13px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.06); color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .pill.active { background: var(--accent); border-color: #d8b4fe; color: #fff; }
+
+    .btn {
+      border: 0; border-radius: 14px; padding: 14px 18px; font-weight: 800; font-size: 15px;
+      cursor: pointer; color: #fff; background: linear-gradient(135deg, #9333ea, #ec4899);
+      box-shadow: 0 6px 20px rgba(147,51,234,.4); transition: transform .08s, opacity .15s;
+    }
+    .btn:active { transform: scale(.98); }
+    .btn.secondary { background: rgba(255,255,255,.12); box-shadow: none; }
+    .btn.block { width: 100%; }
+
+    .stats-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+    .progress-wrap { height: 8px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; margin-bottom: 16px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #34d399, #a855f7); transition: width .25s ease; }
+
+    .q-text { font-size: 18px; font-weight: 700; line-height: 1.45; margin-bottom: 16px; }
+    .opts { display: grid; gap: 10px; }
+    .opt {
+      text-align: left; border: 2px solid rgba(255,255,255,.14); border-radius: 14px; padding: 14px 16px;
+      color: #fff; font-size: 15px; font-weight: 600; line-height: 1.35; cursor: pointer;
+      display: flex; align-items: flex-start; gap: 12px; transition: transform .08s, opacity .15s, border-color .15s;
+    }
+    .opt:active { transform: scale(.99); }
+    .opt[data-c="0"] { background: rgba(37,99,235,.42); }
+    .opt[data-c="1"] { background: rgba(8,145,178,.42); }
+    .opt[data-c="2"] { background: rgba(217,119,6,.42); }
+    .opt[data-c="3"] { background: rgba(219,39,119,.42); }
+    .opt[data-c="4"] { background: rgba(124,58,237,.42); }
+    .opt-key {
+      flex: none; width: 26px; height: 26px; border-radius: 8px; background: rgba(0,0,0,.28);
+      display: grid; place-items: center; font-size: 13px; font-weight: 800;
+    }
+    .opt.correct { background: rgba(16,185,129,.45) !important; border-color: #34d399 !important; }
+    .opt.wrong { background: rgba(239,68,68,.45) !important; border-color: #f87171 !important; }
+    .opt.dim { opacity: .45; }
+
+    .feedback {
+      margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-weight: 700; font-size: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .feedback.ok { background: rgba(16,185,129,.22); border: 1px solid #34d399; color: #a7f3d0; }
+    .feedback.bad { background: rgba(239,68,68,.22); border: 1px solid #f87171; color: #fecaca; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 18px; }
+    .stat-box { background: rgba(255,255,255,.07); border-radius: 12px; padding: 12px; text-align: center; }
+    .stat-val { font-size: 22px; font-weight: 800; }
+    .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .mistakes { display: grid; gap: 10px; margin-top: 14px; }
+    .m-item { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.4; }
+    .m-q { font-weight: 700; margin-bottom: 6px; }
+    .m-bad { color: #fca5a5; }
+    .m-ok { color: #6ee7b7; font-weight: 700; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">⚡ Wayground Quiz</div>
+    <span class="badge" id="topBadge">Жүктелуде...</span>
+  </div>
+
+  <section class="card" id="homeView">
+    <h1>Тест бөлімін таңдаңыз</h1>
+    <p class="muted">Барлық сұрақтар мен жауаптар араласып беріледі. Қателерді соңында бөлек пысықтауға болады.</p>
+    <div class="deck-list" id="deckList"></div>
+
+    <h2>Режим</h2>
+    <div class="row" id="modeRow">
+      <button class="pill active" data-mode="practice">Жаттығу (жауапты бірден көрсету)</button>
+      <button class="pill" data-mode="exam">Емтихан (нәтиже соңында)</button>
+    </div>
+
+    <h2>Сұрақ саны / бөлігі</h2>
+    <div class="row" id="sliceRow"></div>
+
+    <button class="btn block" id="startBtn">Бастау ▶</button>
+  </section>
+
+  <section class="card hidden" id="quizView">
+    <div class="stats-bar">
+      <span id="qCounter">1 / 25</span>
+      <span id="streakBadge">🔥 0</span>
+      <span id="scoreBadge">0 ұпай</span>
+      <button class="pill" id="quitBtn" style="padding:4px 10px">Шығу</button>
+    </div>
+    <div class="progress-wrap"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="q-text" id="qText"></div>
+    <div class="opts" id="optsWrap"></div>
+    <div class="feedback hidden" id="feedbackBox">
+      <span id="feedbackText"></span>
+      <button class="btn" id="nextBtn" style="padding:10px 16px;font-size:14px">Келесі →</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="resultView">
+    <h1>Нәтиже 🎉</h1>
+    <div class="summary-grid">
+      <div class="stat-box"><div class="stat-val" id="resAcc">0%</div><div class="stat-lbl">Дәлдік</div></div>
+      <div class="stat-box"><div class="stat-val" id="resRight">0/0</div><div class="stat-lbl">Дұрыс</div></div>
+      <div class="stat-box"><div class="stat-val" id="resBestStreak">🔥 0</div><div class="stat-lbl">Үздік серия</div></div>
+    </div>
+    <div class="row">
+      <button class="btn hidden" id="retryMistakesBtn" style="flex:1">Қателермен жұмыс ↻</button>
+      <button class="btn secondary" id="homeBtn" style="flex:1">Басты бетке</button>
+    </div>
+    <div class="mistakes" id="mistakesList"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+  let decks = [];
+  let selectedDeck = null;
+  let mode = 'practice';
+  let sliceSpec = 'rand25';
+
+  let queue = [];
+  let idx = 0;
+  let score = 0;
+  let streak = 0;
+  let bestStreak = 0;
+  let rightCount = 0;
+  let mistakes = [];
+  let locked = false;
+
+  const shuffle = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  function show(viewId) {
+    ['homeView', 'quizView', 'resultView'].forEach((v) => $(v).classList.toggle('hidden', v !== viewId));
+  }
+
+  function renderSlices() {
+    const n = selectedDeck.items.length;
+    const opts = [
+      { id: 'rand25', label: 'Кездейсоқ 25' },
+      { id: 'rand50', label: 'Кездейсоқ 50' },
+      { id: 'all', label: `Барлығы (${n})` },
+    ];
+    for (let start = 0; start < n; start += 50) {
+      const end = Math.min(start + 50, n);
+      opts.push({ id: `range:${start}:${end}`, label: `${start + 1}–${end}` });
+    }
+    if (!opts.some((o) => o.id === sliceSpec)) sliceSpec = 'rand25';
+    const wrap = $('sliceRow');
+    wrap.innerHTML = '';
+    opts.forEach((o) => {
+      const b = document.createElement('button');
+      b.className = 'pill' + (sliceSpec === o.id ? ' active' : '');
+      b.textContent = o.label;
+      b.onclick = () => { sliceSpec = o.id; renderSlices(); };
+      wrap.appendChild(b);
+    });
+  }
+
+  function renderDecks() {
+    const wrap = $('deckList');
+    wrap.innerHTML = '';
+    decks.forEach((d) => {
+      const b = document.createElement('button');
+      b.className = 'deck-btn' + (selectedDeck && selectedDeck.id === d.id ? ' active' : '');
+      b.innerHTML = `<span class="deck-title">${d.title}</span><span class="deck-count">${d.items.length} сұрақ</span>`;
+      b.onclick = () => { selectedDeck = d; renderDecks(); renderSlices(); };
+      wrap.appendChild(b);
+    });
+  }
+
+  function buildQueue(items) {
+    let list;
+    if (sliceSpec === 'rand25') list = shuffle(items).slice(0, 25);
+    else if (sliceSpec === 'rand50') list = shuffle(items).slice(0, 50);
+    else if (sliceSpec.startsWith('range:')) {
+      const [, a, b] = sliceSpec.split(':').map(Number);
+      list = shuffle(items.slice(a, b));
+    } else {
+      list = shuffle(items);
+    }
+    return list;
+  }
+
+  function startQuiz(items) {
+    queue = items.map((it) => {
+      const indexed = it.o.map((text, i) => ({ text, ok: i === it.a }));
+      return { q: it.q, opts: shuffle(indexed) };
+    });
+    idx = 0; score = 0; streak = 0; bestStreak = 0; rightCount = 0; mistakes = [];
+    $('topBadge').textContent = mode === 'practice' ? 'Жаттығу' : 'Емтихан';
+    show('quizView');
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    locked = false;
+    const cur = queue[idx];
+    $('qCounter').textContent = `${idx + 1} / ${queue.length}`;
+    $('streakBadge').textContent = `🔥 ${streak}`;
+    $('scoreBadge').textContent = `${score} ұпай`;
+    $('progressFill').style.width = `${(idx / queue.length) * 100}%`;
+    $('qText').textContent = cur.q;
+    $('feedbackBox').classList.add('hidden');
+
+    const wrap = $('optsWrap');
+    wrap.innerHTML = '';
+    cur.opts.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.dataset.c = String(i % 5);
+      btn.innerHTML = `<span class="opt-key">${LETTERS[i] || i + 1}</span><span></span>`;
+      btn.querySelector('span:last-child').textContent = opt.text;
+      btn.onclick = () => pick(i);
+      wrap.appendChild(btn);
+    });
+  }
+
+  function pick(choiceIdx) {
+    if (locked) return;
+    locked = true;
+    const cur = queue[idx];
+    const chosen = cur.opts[choiceIdx];
+    const correctOpt = cur.opts.find((o) => o.ok);
+    const isOk = Boolean(chosen && chosen.ok);
+
+    if (isOk) {
+      rightCount += 1;
+      streak += 1;
+      if (streak > bestStreak) bestStreak = streak;
+      score += 100 + Math.min(streak * 10, 50);
+    } else {
+      streak = 0;
+      mistakes.push({ q: cur.q, chosen: chosen ? chosen.text : '—', correct: correctOpt.text, rawOpts: cur.opts });
+    }
+
+    if (mode === 'exam') {
+      advance();
+      return;
+    }
+
+    const buttons = [...$('optsWrap').children];
+    buttons.forEach((b, i) => {
+      if (cur.opts[i].ok) b.classList.add('correct');
+      else if (i === choiceIdx) b.classList.add('wrong');
+      else b.classList.add('dim');
+    });
+
+    const fb = $('feedbackBox');
+    fb.className = 'feedback ' + (isOk ? 'ok' : 'bad');
+    $('feedbackText').textContent = isOk ? 'Дұрыс! 👏' : `Қате. Дұрыс жауап: ${correctOpt.text}`;
+    $('streakBadge').textContent = `🔥 ${streak}`;
+    $('scoreBadge').textContent = `${score} ұпай`;
+  }
+
+  function advance() {
+    idx += 1;
+    if (idx < queue.length) renderQuestion();
+    else finish();
+  }
+
+  function finish() {
+    $('progressFill').style.width = '100%';
+    const acc = queue.length ? Math.round((rightCount / queue.length) * 100) : 0;
+    $('resAcc').textContent = `${acc}%`;
+    $('resRight').textContent = `${rightCount}/${queue.length}`;
+    $('resBestStreak').textContent = `🔥 ${bestStreak}`;
+    $('topBadge').textContent = `${acc}%`;
+
+    const retryBtn = $('retryMistakesBtn');
+    retryBtn.classList.toggle('hidden', mistakes.length === 0);
+
+    const list = $('mistakesList');
+    list.innerHTML = mistakes.length ? `<h2>Қателер (${mistakes.length})</h2>` : '<p class="muted">Бірде-бір қате жоқ! Жарайсың! 🏆</p>';
+    mistakes.forEach((m, i) => {
+      const div = document.createElement('div');
+      div.className = 'm-item';
+      div.innerHTML = `<div class="m-q">${i + 1}. ${m.q}</div><div class="m-bad">Сіздің жауап: ${m.chosen}</div><div class="m-ok">Дұрыс: ${m.correct}</div>`;
+      list.appendChild(div);
+    });
+    show('resultView');
+  }
+
+  $('modeRow').querySelectorAll('.pill').forEach((p) => {
+    p.onclick = () => {
+      mode = p.dataset.mode;
+      $('modeRow').querySelectorAll('.pill').forEach((x) => x.classList.toggle('active', x === p));
+    };
+  });
+  $('startBtn').onclick = () => selectedDeck && startQuiz(buildQueue(selectedDeck.items));
+  $('nextBtn').onclick = advance;
+  $('quitBtn').onclick = () => { $('topBadge').textContent = 'Дайын'; show('homeView'); };
+  $('homeBtn').onclick = () => { $('topBadge').textContent = 'Дайын'; show('homeView'); };
+  $('retryMistakesBtn').onclick = () => {
+    const items = mistakes.map((m) => ({
+      q: m.q,
+      o: m.rawOpts.map((o) => o.text),
+      a: m.rawOpts.findIndex((o) => o.ok),
+    }));
+    startQuiz(shuffle(items));
+  };
+
+  fetch('data.json')
+    .then((r) => r.json())
+    .then((d) => {
+      decks = d;
+      selectedDeck = decks[0];
+      $('topBadge').textContent = 'Дайын';
+      renderDecks();
+      renderSlices();
+    })
+    .catch(() => { $('topBadge').textContent = 'Қате'; });
+})();
+</script>
+</body>
+</html>
