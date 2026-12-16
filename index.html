@@ -14,11 +14,6 @@
       --accent: #a855f7;
       --ok: #10b981;
       --bad: #ef4444;
-      --c0: #2563eb;
-      --c1: #0891b2;
-      --c2: #d97706;
-      --c3: #db2777;
-      --c4: #7c3aed;
       --radius: 16px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -74,6 +69,8 @@
     }
     .btn:active { transform: scale(.98); }
     .btn.secondary { background: rgba(255,255,255,.12); box-shadow: none; }
+    .btn.ok-btn { background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 6px 18px rgba(16,185,129,.32); }
+    .btn.bad-btn { background: linear-gradient(135deg, #dc2626, #ef4444); box-shadow: 0 6px 18px rgba(239,68,68,.32); }
     .btn.block { width: 100%; }
 
     .stats-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
@@ -108,6 +105,24 @@
     .feedback.ok { background: rgba(16,185,129,.22); border: 1px solid #34d399; color: #a7f3d0; }
     .feedback.bad { background: rgba(239,68,68,.22); border: 1px solid #f87171; color: #fecaca; }
 
+    /* Flashcards */
+    .fc-box {
+      min-height: 220px; border-radius: 16px; padding: 24px 18px;
+      background: linear-gradient(145deg, #3b1954, #28103b);
+      border: 2px solid rgba(192,132,252,.35);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; gap: 12px; cursor: pointer; user-select: none; margin-bottom: 14px;
+    }
+    .fc-box.flipped {
+      background: linear-gradient(145deg, #064e3b, #0f3b2e);
+      border-color: rgba(52,211,153,.55);
+    }
+    .fc-side { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+    .fc-box.flipped .fc-side { color: #a7f3d0; }
+    .fc-main { font-size: 19px; font-weight: 700; line-height: 1.45; }
+    .fc-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .fc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
     .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 18px; }
     .stat-box { background: rgba(255,255,255,.07); border-radius: 12px; padding: 12px; text-align: center; }
     .stat-val { font-size: 22px; font-weight: 800; }
@@ -137,6 +152,7 @@
     <div class="row" id="modeRow">
       <button class="pill active" data-mode="practice">Жаттығу (жауапты бірден көрсету)</button>
       <button class="pill" data-mode="exam">Емтихан (нәтиже соңында)</button>
+      <button class="pill" data-mode="flashcards">Флэшкарталар 🃏</button>
     </div>
 
     <h2>Сұрақ саны / бөлігі</h2>
@@ -158,6 +174,25 @@
     <div class="feedback hidden" id="feedbackBox">
       <span id="feedbackText"></span>
       <button class="btn" id="nextBtn" style="padding:10px 16px;font-size:14px">Келесі →</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="fcView">
+    <div class="stats-bar">
+      <span id="fcCounter">1 / 25</span>
+      <span id="fcKnownBadge">✓ 0</span>
+      <span id="fcUnknownBadge">↻ 0</span>
+      <button class="pill" id="fcQuitBtn" style="padding:4px 10px">Шығу</button>
+    </div>
+    <div class="progress-wrap"><div class="progress-fill" id="fcProgressFill" style="width:0%"></div></div>
+    <div class="fc-box" id="fcCard">
+      <div class="fc-side" id="fcSide">Сұрақ</div>
+      <div class="fc-main" id="fcMain"></div>
+      <div class="fc-hint" id="fcHint">Жауабын көру үшін басыңыз</div>
+    </div>
+    <div class="fc-actions">
+      <button class="btn bad-btn" id="fcUnknownBtn">Білмеймін ↻</button>
+      <button class="btn ok-btn" id="fcKnownBtn">Білемін ✓</button>
     </div>
   </section>
 
@@ -193,6 +228,7 @@
   let rightCount = 0;
   let mistakes = [];
   let locked = false;
+  let fcFlipped = false;
 
   const shuffle = (arr) => {
     const a = arr.slice();
@@ -204,7 +240,7 @@
   };
 
   function show(viewId) {
-    ['homeView', 'quizView', 'resultView'].forEach((v) => $(v).classList.toggle('hidden', v !== viewId));
+    ['homeView', 'quizView', 'fcView', 'resultView'].forEach((v) => $(v).classList.toggle('hidden', v !== viewId));
   }
 
   function renderSlices() {
@@ -243,27 +279,68 @@
   }
 
   function buildQueue(items) {
-    let list;
-    if (sliceSpec === 'rand25') list = shuffle(items).slice(0, 25);
-    else if (sliceSpec === 'rand50') list = shuffle(items).slice(0, 50);
-    else if (sliceSpec.startsWith('range:')) {
+    if (sliceSpec === 'rand25') return shuffle(items).slice(0, 25);
+    if (sliceSpec === 'rand50') return shuffle(items).slice(0, 50);
+    if (sliceSpec.startsWith('range:')) {
       const [, a, b] = sliceSpec.split(':').map(Number);
-      list = shuffle(items.slice(a, b));
-    } else {
-      list = shuffle(items);
+      return shuffle(items.slice(a, b));
     }
-    return list;
+    return shuffle(items);
   }
 
-  function startQuiz(items) {
+  function startSession(items) {
     queue = items.map((it) => {
       const indexed = it.o.map((text, i) => ({ text, ok: i === it.a }));
       return { q: it.q, opts: shuffle(indexed) };
     });
     idx = 0; score = 0; streak = 0; bestStreak = 0; rightCount = 0; mistakes = [];
-    $('topBadge').textContent = mode === 'practice' ? 'Жаттығу' : 'Емтихан';
-    show('quizView');
-    renderQuestion();
+    if (mode === 'flashcards') {
+      $('topBadge').textContent = 'Флэшкарталар';
+      show('fcView');
+      renderFlashcard();
+    } else {
+      $('topBadge').textContent = mode === 'practice' ? 'Жаттығу' : 'Емтихан';
+      show('quizView');
+      renderQuestion();
+    }
+  }
+
+  function renderFlashcard() {
+    const cur = queue[idx];
+    const correctOpt = cur.opts.find((o) => o.ok);
+    fcFlipped = false;
+    $('fcCounter').textContent = `${idx + 1} / ${queue.length}`;
+    $('fcKnownBadge').textContent = `✓ ${rightCount}`;
+    $('fcUnknownBadge').textContent = `↻ ${mistakes.length}`;
+    $('fcProgressFill').style.width = `${(idx / queue.length) * 100}%`;
+    const card = $('fcCard');
+    card.classList.remove('flipped');
+    $('fcSide').textContent = 'Сұрақ';
+    $('fcMain').textContent = cur.q;
+    $('fcHint').textContent = 'Жауабын көру үшін басыңыз';
+    card.onclick = () => {
+      fcFlipped = !fcFlipped;
+      card.classList.toggle('flipped', fcFlipped);
+      $('fcSide').textContent = fcFlipped ? 'Дұрыс жауап' : 'Сұрақ';
+      $('fcMain').textContent = fcFlipped ? correctOpt.text : cur.q;
+      $('fcHint').textContent = fcFlipped ? 'Сұраққа қайту үшін басыңыз' : 'Жауабын көру үшін басыңыз';
+    };
+  }
+
+  function fcAnswer(known) {
+    const cur = queue[idx];
+    const correctOpt = cur.opts.find((o) => o.ok);
+    if (known) {
+      rightCount += 1;
+      streak += 1;
+      if (streak > bestStreak) bestStreak = streak;
+    } else {
+      streak = 0;
+      mistakes.push({ q: cur.q, chosen: 'Қайталау керек', correct: correctOpt.text, rawOpts: cur.opts });
+    }
+    idx += 1;
+    if (idx < queue.length) renderFlashcard();
+    else finish();
   }
 
   function renderQuestion() {
@@ -334,6 +411,7 @@
 
   function finish() {
     $('progressFill').style.width = '100%';
+    $('fcProgressFill').style.width = '100%';
     const acc = queue.length ? Math.round((rightCount / queue.length) * 100) : 0;
     $('resAcc').textContent = `${acc}%`;
     $('resRight').textContent = `${rightCount}/${queue.length}`;
@@ -344,11 +422,11 @@
     retryBtn.classList.toggle('hidden', mistakes.length === 0);
 
     const list = $('mistakesList');
-    list.innerHTML = mistakes.length ? `<h2>Қателер (${mistakes.length})</h2>` : '<p class="muted">Бірде-бір қате жоқ! Жарайсың! 🏆</p>';
+    list.innerHTML = mistakes.length ? `<h2>Қателер / Қайталау (${mistakes.length})</h2>` : '<p class="muted">Бірде-бір қате жоқ! Жарайсың! 🏆</p>';
     mistakes.forEach((m, i) => {
       const div = document.createElement('div');
       div.className = 'm-item';
-      div.innerHTML = `<div class="m-q">${i + 1}. ${m.q}</div><div class="m-bad">Сіздің жауап: ${m.chosen}</div><div class="m-ok">Дұрыс: ${m.correct}</div>`;
+      div.innerHTML = `<div class="m-q">${i + 1}. ${m.q}</div><div class="m-bad">Жауап: ${m.chosen}</div><div class="m-ok">Дұрыс: ${m.correct}</div>`;
       list.appendChild(div);
     });
     show('resultView');
@@ -360,9 +438,12 @@
       $('modeRow').querySelectorAll('.pill').forEach((x) => x.classList.toggle('active', x === p));
     };
   });
-  $('startBtn').onclick = () => selectedDeck && startQuiz(buildQueue(selectedDeck.items));
+  $('startBtn').onclick = () => selectedDeck && startSession(buildQueue(selectedDeck.items));
   $('nextBtn').onclick = advance;
+  $('fcKnownBtn').onclick = () => fcAnswer(true);
+  $('fcUnknownBtn').onclick = () => fcAnswer(false);
   $('quitBtn').onclick = () => { $('topBadge').textContent = 'Дайын'; show('homeView'); };
+  $('fcQuitBtn').onclick = () => { $('topBadge').textContent = 'Дайын'; show('homeView'); };
   $('homeBtn').onclick = () => { $('topBadge').textContent = 'Дайын'; show('homeView'); };
   $('retryMistakesBtn').onclick = () => {
     const items = mistakes.map((m) => ({
@@ -370,7 +451,7 @@
       o: m.rawOpts.map((o) => o.text),
       a: m.rawOpts.findIndex((o) => o.ok),
     }));
-    startQuiz(shuffle(items));
+    startSession(shuffle(items));
   };
 
   fetch('data.json')
